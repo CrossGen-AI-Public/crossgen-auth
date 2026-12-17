@@ -1,2 +1,64 @@
-<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>CrossGen AI</title>
-<p style="font:16px system-ui;margin:40px">CrossGen AI sign-in. This page is used when an app asks to connect to CrossGen. Start the connection from the app.</p>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CrossGen AI</title>
+<style>
+  body { font: 16px/1.5 system-ui, sans-serif; margin: 40px; max-width: 34rem; color: #1a1a1a; }
+  h1 { font-size: 20px; margin: 0 0 12px; }
+  .ok { color: #116329; }
+  .err { color: #a40e26; }
+</style>
+</head>
+<body>
+<h1>CrossGen AI</h1>
+<p id="status">One moment…</p>
+<p id="next"></p>
+
+<script type="module">
+// The landing page for an invite email. An invite link comes back here with the sign-in in the address (after the #).
+// This page keeps that sign-in in this browser, so the consent page finds it and asks for no second email.
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+
+const status = (t, cls) => { const el = document.getElementById('status'); el.textContent = t; el.className = cls || ''; };
+const next = (t) => { document.getElementById('next').textContent = t; };
+
+const hash = new URLSearchParams(location.hash.replace(/^#/, ''));
+const hadLink = hash.has('access_token') || hash.has('error') || hash.has('error_description');
+const linkError = hash.get('error_description') || hash.get('error');
+
+const supabase = createClient(
+  'https://wvoowrkvphepprautpsi.supabase.co',
+  'sb_publishable_m_sJ9ZG-U0vU1Zdr-M_1vA_OictjKRW',
+  { auth: { flowType: 'implicit', detectSessionInUrl: true, persistSession: true } }
+);
+
+async function run() {
+  if (linkError) {
+    status('That email link did not work: ' + linkError.replace(/\+/g, ' ') + '.', 'err');
+    next('An email link works once. If you already used it, you may be signed in: go back to the app and connect CrossGen again. If it asks for your email, enter it there to get a new link.');
+    return;
+  }
+  const { data: { session }, error } = await supabase.auth.getSession();
+  if (error) { status('Sign-in could not be read: ' + error.message + '.', 'err'); next('Go back to the app and connect CrossGen again.'); return; }
+  if (session) {
+    history.replaceState(null, '', location.pathname);
+    status('You are signed in as ' + session.user.email + '.', 'ok');
+    next('Go back to the app (Claude) and connect CrossGen again, in this same browser. It will ask you to approve, with no second email.');
+    return;
+  }
+  if (hadLink) {
+    status('That email link did not sign you in.', 'err');
+    next('Go back to the app and connect CrossGen again. If it asks for your email, enter it there to get a new link.');
+    return;
+  }
+  status('CrossGen AI sign-in.');
+  next('This page is used when an app asks to connect to CrossGen. Start the connection from the app.');
+}
+
+supabase.auth.onAuthStateChange((event) => { if (event === 'SIGNED_IN') run(); });
+run();
+</script>
+</body>
+</html>

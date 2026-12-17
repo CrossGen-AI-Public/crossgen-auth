@@ -7,3 +7,4 @@ Supabase Auth runs the OAuth 2.1 server (project `wvoowrkvphepprautpsi`). Supaba
 - Holds only the Supabase publishable key, which is public by design. No secrets.
 - Served by GitHub Pages from the `main` branch root.
 - Supabase settings: Site URL `https://crossgen-ai-public.github.io/crossgen-auth`, Authorization Path `/consent.html`.
+- `index.html` is where an invite email lands (the Site URL). It keeps the invite's sign-in in the browser, so `consent.html` finds it and asks for no second email. Supabase's built-in mailer sends only 2 emails an hour, so a second email is often refused.
